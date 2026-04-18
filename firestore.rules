@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: User's Google UID
+    // Fields:
+    //   - email: string (required)
+    //   - role: string (required, enum: ['Admin', 'Staff', 'User'])
+    //
+    // Collection: system_settings
+    // Document ID: 'options'
+    // Fields:
+    //   - occupations: list of strings
+    //   - baptismPlaces: list of strings
+    //   - guilds: list of strings
+    //   - denominations: list of strings
+    //
+    // Collection: members
+    // Document ID: Auto-generated or NIC
+    // Fields:
+    //   - nic: string (required)
+    //   - surname: string (required)
+    //   - fullName: string (required)
+    //   - dateOfBirth: string
+    //   - sex: string
+    //   - occupation: string
+    //   - lat: number
+    //   - lng: number
+    //   - status: string ('approved')
+    //   - submittedBy: string
+    //   - createdAt: string
+    //   - familyId: string
+    //   - relationship: string
+    //   - isChristian: boolean
+    //   - sacraments: map
+    //   - isDeceased: boolean
+    //   - deathDate: string
+    //   - permanentAddress: map
+    //   - mailingAddress: map
+    //   - telResidential: string
+    //   - telMobile: string
+    //   - telOffice: string
+    //   - electoralListPin: string
+    //   - nameAsPerElectoralList: string
+    //   - guilds: list of strings
+    //   - remarks: string
+    //
+    // Collection: submissions
+    // Document ID: Auto-generated
+    // Fields: Same as members, but status is 'pending'
+    //
+    // Collection: families
+    // Document ID: Auto-generated
+    // Fields:
+    //   - headMemberId: string
+    //   - graveId: string
+    //   - zone: string
+    //   - pastoralRep: string
+    //   - pastFamilyIds: list of strings
+    //
+    // Collection: graves
+    // Document ID: Auto-generated
+    // Fields:
+    //   - familyId: string
+    //   - cardHolders: list of strings
+    //   - warden: string
+    //   - plotNumber: string
+    //
+    // Collection: zones
+    // Document ID: Auto-generated
+    // Fields:
+    //   - name: string
+    //   - pastoralRep: string
+    //
+    // Collection: census_snapshots
+    // Document ID: Auto-generated
+    // Fields:
+    //   - date: string
+    //   - totals: number
+    //   - newEntries: number
+    //   - editedRecords: number
+    //   - leftMembers: number
+    //   - noChanges: number
+    //
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isStaff() {
+      return isAuthenticated() && (getUserRole() == 'Staff' || getUserRole() == 'Admin');
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && getUserRole() == 'Admin';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'role']) &&
+             data.email is string &&
+             data.role in ['Admin', 'Staff', 'User'];
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['nic', 'surname', 'fullName']) &&
+             data.nic is string && data.nic.size() > 0 && data.nic.size() <= 50 &&
+             data.surname is string && data.surname.size() > 0 && data.surname.size() <= 200 &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 300;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'User';
+      allow update: if isAdmin() && isValidUser(request.resource.data);
+    }
+
+    match /system_settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isStaff();
+    }
+
+    match /members/{memberId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff() && isValidMember(request.resource.data);
+      allow update: if isStaff() && isValidMember(request.resource.data);
+      allow delete: if isStaff();
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if isStaff() || (isAuthenticated() && request.resource.data.submittedBy == request.auth.uid);
+      allow create: if isAuthenticated() && isValidMember(request.resource.data) && request.resource.data.status == 'pending';
+      allow update: if isStaff() && isValidMember(request.resource.data);
+      allow delete: if isStaff();
+    }
+
+    match /families/{familyId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isStaff();
+    }
+
+    match /graves/{graveId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isStaff();
+    }
+
+    match /zones/{zoneId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isStaff();
+    }
+
+    match /census_snapshots/{snapshotId} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+  }
+}

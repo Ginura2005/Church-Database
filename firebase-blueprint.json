@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the system with role-based access",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["Admin", "Staff", "User"] }
+      },
+      "required": ["email", "role"]
+    },
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Dynamic dropdown options",
+      "type": "object",
+      "properties": {
+        "occupations": { "type": "array", "items": { "type": "string" } },
+        "baptismPlaces": { "type": "array", "items": { "type": "string" } },
+        "guilds": { "type": "array", "items": { "type": "string" } },
+        "denominations": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Sacrament": {
+      "title": "Sacrament",
+      "description": "Details of a sacrament",
+      "type": "object",
+      "properties": {
+        "done": { "type": "boolean" },
+        "denomination": { "type": "string" },
+        "date": { "type": "string" },
+        "place": { "type": "string" },
+        "certificateIssued": { "type": "boolean" },
+        "certificateFileUrl": { "type": "string" }
+      }
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Address details",
+      "type": "object",
+      "properties": {
+        "no": { "type": "string" },
+        "road": { "type": "string" },
+        "ward": { "type": "string" },
+        "city": { "type": "string" }
+      }
+    },
+    "Member": {
+      "title": "Member",
+      "description": "A member of the church",
+      "type": "object",
+      "properties": {
+        "nic": { "type": "string" },
+        "surname": { "type": "string" },
+        "fullName": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "sex": { "type": "string", "enum": ["Male", "Female"] },
+        "occupation": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "status": { "type": "string", "enum": ["approved", "pending"] },
+        "submittedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "familyId": { "type": "string" },
+        "relationship": { "type": "string", "enum": ["Head", "Wife", "Husband", "Son", "Daughter", "Other"] },
+        "isChristian": { "type": "boolean" },
+        "sacraments": {
+          "type": "object",
+          "properties": {
+            "baptism": { "$ref": "#/entities/Sacrament" },
+            "confirmation": { "$ref": "#/entities/Sacrament" },
+            "marriage": { "$ref": "#/entities/Sacrament" }
+          }
+        },
+        "isDeceased": { "type": "boolean" },
+        "deathDate": { "type": "string" },
+        "permanentAddress": { "$ref": "#/entities/Address" },
+        "mailingAddress": { "$ref": "#/entities/Address" },
+        "telResidential": { "type": "string" },
+        "telMobile": { "type": "string" },
+        "telOffice": { "type": "string" },
+        "electoralListPin": { "type": "string" },
+        "nameAsPerElectoralList": { "type": "string" },
+        "guilds": { "type": "array", "items": { "type": "string" } },
+        "remarks": { "type": "string" }
+      },
+      "required": ["nic", "surname", "fullName"]
+    },
+    "Family": {
+      "title": "Family",
+      "description": "A family unit",
+      "type": "object",
+      "properties": {
+        "headMemberId": { "type": "string" },
+        "graveId": { "type": "string" },
+        "zone": { "type": "string" },
+        "pastoralRep": { "type": "string" },
+        "pastFamilyIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Grave": {
+      "title": "Grave",
+      "description": "A cemetery grave plot",
+      "type": "object",
+      "properties": {
+        "familyId": { "type": "string" },
+        "cardHolders": { "type": "array", "items": { "type": "string" } },
+        "warden": { "type": "string" },
+        "plotNumber": { "type": "string" }
+      }
+    },
+    "Zone": {
+      "title": "Zone",
+      "description": "A pastoral zone/area",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "pastoralRep": { "type": "string" }
+      }
+    },
+    "CensusSnapshot": {
+      "title": "Census Snapshot",
+      "description": "Annual census audit data",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time" },
+        "totals": { "type": "number" },
+        "newEntries": { "type": "number" },
+        "editedRecords": { "type": "number" },
+        "leftMembers": { "type": "number" },
+        "noChanges": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user roles"
+    },
+    "/system_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Stores dynamic dropdown options"
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "The live, approved church database"
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "The holding queue for data entered by standard users"
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Family units"
+    },
+    "/graves/{graveId}": {
+      "schema": { "$ref": "#/entities/Grave" },
+      "description": "Cemetery graves"
+    },
+    "/zones/{zoneId}": {
+      "schema": { "$ref": "#/entities/Zone" },
+      "description": "Pastoral zones"
+    },
+    "/census_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CensusSnapshot" },
+      "description": "Annual census snapshots"
+    }
+  }
+}
